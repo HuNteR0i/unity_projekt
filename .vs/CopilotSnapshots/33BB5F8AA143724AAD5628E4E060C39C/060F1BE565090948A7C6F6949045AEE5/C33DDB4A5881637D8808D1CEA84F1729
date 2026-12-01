@@ -1,0 +1,124 @@
+﻿using System.Collections;
+using UnityEngine;
+
+namespace KeySystem
+{
+
+    public class KeyDoorController : MonoBehaviour
+    {
+        private bool doorOpen = false;
+        private Vector3 closedPosition;
+        private Vector3 closedScale;
+        private Coroutine doorAnimation;
+        private Animator doorAnimator;
+        private Collider[] parentColliders;
+
+        [Header("Door Animation")]
+        [SerializeField] private float openHeight = 3f;
+        [SerializeField] private float openScale = 1f;
+        [SerializeField] private float animationDuration = 0.75f;
+
+        [SerializeField] private int timetoshowUI = 1;
+        [SerializeField] private GameObject showDoorLockedUI = null;
+
+        [SerializeField] private KeyInventory keyInventory = null;
+
+        [SerializeField] private int waitTimer = 1;
+        [SerializeField] private bool pauseInteraction = false;
+
+        private void Awake()
+        {
+            closedPosition = transform.localPosition;
+            closedScale = transform.localScale;
+            doorAnimator = GetComponent<Animator>();
+            parentColliders = GetComponentsInParent<Collider>();
+
+            if (doorAnimator != null)
+            {
+                doorAnimator.enabled = false;
+            }
+        }
+
+        private IEnumerator PauseDoorInteraction()
+        {
+            pauseInteraction = true;
+            yield return new WaitForSeconds(waitTimer);
+            pauseInteraction = false;
+        }
+
+        public void PlayAnimation()
+        {
+            if (keyInventory == null || !keyInventory.hasKey)
+            {
+                StartCoroutine(ShowDoorLocked());
+                return;
+            }
+
+            if (pauseInteraction)
+            {
+                return;
+            }
+
+            if (doorAnimation != null)
+            {
+                StopCoroutine(doorAnimation);
+            }
+
+            doorAnimation = StartCoroutine(AnimateDoor(!doorOpen));
+        }
+
+        private IEnumerator AnimateDoor(bool shouldOpen)
+        {
+            pauseInteraction = true;
+
+            Vector3 startPosition = transform.localPosition;
+            Vector3 startScale = transform.localScale;
+            Vector3 targetPosition = shouldOpen
+                ? closedPosition + Vector3.up * openHeight
+                : closedPosition;
+            Vector3 targetScale = shouldOpen
+                ? closedScale * openScale
+                : closedScale;
+
+            float elapsed = 0f;
+
+            while (elapsed < animationDuration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / animationDuration);
+                progress = progress * progress * (3f - 2f * progress);
+                transform.localPosition = Vector3.Lerp(startPosition, targetPosition, progress);
+                transform.localScale = Vector3.Lerp(startScale, targetScale, progress);
+                yield return null;
+            }
+
+            transform.localPosition = targetPosition;
+            transform.localScale = targetScale;
+            doorOpen = shouldOpen;
+
+            foreach (Collider doorCollider in parentColliders)
+            {
+                if (doorCollider.gameObject != gameObject)
+                {
+                    doorCollider.enabled = !shouldOpen;
+                }
+            }
+
+            yield return new WaitForSeconds(waitTimer);
+            pauseInteraction = false;
+            doorAnimation = null;
+        }
+
+        private IEnumerator ShowDoorLocked()
+        {
+            if (showDoorLockedUI == null)
+            {
+                yield break;
+            }
+
+            showDoorLockedUI.SetActive(true);
+            yield return new WaitForSeconds(timetoshowUI);
+            showDoorLockedUI.SetActive(false);
+        }
+    }
+}

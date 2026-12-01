@@ -1,0 +1,115 @@
+﻿using System.Collections;
+using UnityEngine;
+
+namespace KeySystem
+{
+
+    public class KeyDoorController : MonoBehaviour
+    {
+        private bool doorOpen = false;
+        private Quaternion closedRotation;
+        private Coroutine doorAnimation;
+        private Animator doorAnimator;
+        private Collider[] parentColliders;
+
+        [Header("Door Animation")]
+        [SerializeField] private float openAngle = 0f;
+        [SerializeField] private float animationDuration = 0.75f;
+
+        [SerializeField] private int timetoshowUI = 1;
+        [SerializeField] private GameObject showDoorLockedUI = null;
+
+        [SerializeField] private KeyInventory keyInventory = null;
+
+        [SerializeField] private int waitTimer = 1;
+        [SerializeField] private bool pauseInteraction = false;
+
+        private void Awake()
+        {
+            closedRotation = transform.localRotation;
+            doorAnimator = GetComponent<Animator>();
+            parentColliders = GetComponentsInParent<Collider>();
+
+            if (doorAnimator != null)
+            {
+                doorAnimator.enabled = false;
+            }
+        }
+
+        private IEnumerator PauseDoorInteraction()
+        {
+            pauseInteraction = true;
+            yield return new WaitForSeconds(waitTimer);
+            pauseInteraction = false;
+        }
+
+        public void PlayAnimation()
+        {
+            if (keyInventory == null || !keyInventory.hasKey)
+            {
+                StartCoroutine(ShowDoorLocked());
+                return;
+            }
+
+            if (pauseInteraction)
+            {
+                return;
+            }
+
+            if (doorAnimation != null)
+            {
+                StopCoroutine(doorAnimation);
+            }
+
+            doorAnimation = StartCoroutine(AnimateDoor(!doorOpen));
+        }
+
+        private IEnumerator AnimateDoor(bool shouldOpen)
+        {
+            pauseInteraction = true;
+
+            Quaternion startRotation = transform.localRotation;
+            Quaternion targetRotation = shouldOpen
+                ? closedRotation * Quaternion.Euler(0f, openAngle, 0f)
+                : closedRotation;
+
+            float elapsed = 0f;
+
+            while (elapsed < animationDuration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / animationDuration);
+                progress = progress * progress * (3f - 2f * progress);
+                transform.localRotation = Quaternion.Slerp(startRotation, targetRotation, progress);
+                yield return null;
+            }
+
+            transform.localRotation = targetRotation;
+            doorOpen = shouldOpen;
+
+            foreach (Collider doorCollider in parentColliders)
+            {
+                if (doorCollider.gameObject != gameObject)
+                {
+                    doorCollider.enabled = !shouldOpen;
+                }
+            }
+
+            yield return new WaitForSeconds(waitTimer);
+            pauseInteraction = false;
+            doorAnimation = null;
+        }
+
+        private IEnumerator ShowDoorLocked()
+        {
+            if (showDoorLockedUI == null)
+            {
+                yield break;
+            }
+
+            showDoorLockedUI.SetActive(true);
+            yield return new WaitForSeconds(timetoshowUI);
+            showDoorLockedUI.SetActive(false);
+        }
+    }
+}

@@ -1,0 +1,19 @@
+﻿using System;
+using UnityEngine;
+
+public class Readme : ScriptableObject
+{
+    // Ikona, tytuł i treść wyświetlana w instrukcji projektu.
+    public Texture2D icon;
+    public string title;
+    public Section[] sections;
+    // Informuje edytor, czy układ instrukcji został już wczytany.
+    public bool loadedLayout;
+
+    [Serializable]
+    public class Section
+    {
+        // Pojedyncza sekcja instrukcji z nagłówkiem, tekstem i odnośnikiem.
+        public string heading, text, linkText, url;
+    }
+}

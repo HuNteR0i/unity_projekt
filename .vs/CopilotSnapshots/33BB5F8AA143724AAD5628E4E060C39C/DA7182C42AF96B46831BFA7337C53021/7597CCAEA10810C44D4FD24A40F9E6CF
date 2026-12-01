@@ -1,0 +1,80 @@
+﻿using UnityEngine;
+using UnityEngine.UI;
+
+namespace KeySystem
+{
+    public class Keyraycast : MonoBehaviour
+    {
+        // Maksymalna odległość, z której można wejść w interakcję.
+        [SerializeField] private int rayLength = 5;
+        // Obiekt znaleziony aktualnie przez promień.
+        private KeyItemController raycastedObject;
+        // Kamera wyznacza kierunek patrzenia gracza.
+        private Camera raycastCamera;
+        // Skrypt ruchu dostarcza informację o kliknięciu myszy.
+        private P2_PlayerMovement playerMovement;
+
+        // Obraz celownika zmienia kolor po wykryciu interaktywnego obiektu.
+        [SerializeField] private Image crosshair = null;
+        private void Awake()
+        {
+            // Pobiera kamerę i skrypt ruchu z obiektu gracza.
+            raycastCamera = GetComponentInChildren<Camera>();
+            playerMovement = GetComponentInParent<P2_PlayerMovement>();
+        }
+
+        private void Update()
+        {
+            // Promień jest wysyłany z centrum widoku kamery.
+            Transform rayOrigin = raycastCamera != null ? raycastCamera.transform : transform;
+            RaycastHit[] hits = Physics.RaycastAll(
+                rayOrigin.position,
+                rayOrigin.forward,
+                rayLength,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            KeyItemController target = null;
+            float closestDistance = float.MaxValue;
+
+            foreach (RaycastHit hit in hits)
+            {
+                // Szuka komponentu interakcji na trafionym obiekcie lub jego rodzicu.
+                KeyItemController item = hit.collider.GetComponentInParent<KeyItemController>();
+
+                if (item != null && hit.distance < closestDistance)
+                {
+                    target = item;
+                    closestDistance = hit.distance;
+                }
+            }
+
+            if (target != null)
+            {
+                // Zapamiętuje najbliższy obiekt i pozwala go kliknąć.
+                raycastedObject = target;
+                CrosshairChange(true);
+
+                if (playerMovement != null && playerMovement.ClickPressedThisFrame)
+                {
+                    raycastedObject.ObjectInteraction();
+                }
+            }
+            else
+            {
+                // Czyści cel, gdy gracz nie patrzy na interaktywny obiekt.
+                raycastedObject = null;
+                CrosshairChange(false);
+            }
+        }
+
+        void CrosshairChange(bool on)
+        {
+            // Kolor czerwony oznacza możliwość interakcji.
+            if (crosshair != null)
+            {
+                crosshair.color = on ? Color.red : Color.white;
+            }
+
+        }
+    }
+}

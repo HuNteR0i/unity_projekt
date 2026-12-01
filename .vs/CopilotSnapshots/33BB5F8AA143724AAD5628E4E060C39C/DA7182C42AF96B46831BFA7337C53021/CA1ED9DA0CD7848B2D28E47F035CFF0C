@@ -1,0 +1,51 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace KeySystem
+{
+
+    public class KeyItemController : MonoBehaviour
+    {
+        // Określa, czy obiekt jest drzwiami albo podnoszonym kluczem.
+        [SerializeField] private bool door = false;
+        [SerializeField] private bool key = false;
+
+        // Wspólny magazyn informacji o posiadaniu klucza.
+        [SerializeField] private KeyInventory keyInventory = null;
+
+        private KeyDoorController doorObject;
+
+        private void Start()
+        {
+            // Pobiera kontroler drzwi, jeśli ten obiekt reprezentuje drzwi.
+            if (door)
+            {
+                doorObject = GetComponent<KeyDoorController>();
+            }
+        }
+
+        public void ObjectInteraction()
+        {
+            // Uruchamia odpowiednią akcję po kliknięciu obiektu.
+            if (door)
+            {
+                // Przekazuje obsługę otwierania do kontrolera drzwi.
+                if (doorObject != null)
+                {
+                    doorObject.PlayAnimation();
+                }
+            }
+            if (key)
+            {
+                // Zapisuje zdobycie klucza i ukrywa obiekt w scenie.
+                if (keyInventory != null)
+                {
+                    keyInventory.hasKey = true;
+                }
+
+                gameObject.SetActive(false);
+            }
+        }
+    }
+}

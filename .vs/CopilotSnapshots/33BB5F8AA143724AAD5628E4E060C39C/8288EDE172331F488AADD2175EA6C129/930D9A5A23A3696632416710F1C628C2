@@ -1,0 +1,62 @@
+﻿using UnityEngine;
+using UnityEngine.UI;
+
+namespace KeySystem
+{
+    public class Keyraycast : MonoBehaviour
+    {
+        [SerializeField] private int rayLength = 5;
+        private KeyItemController raycastedObject;
+        [SerializeField] private KeyCode openDoorKey = KeyCode.Mouse0;
+
+        [SerializeField] private Image crosshair = null;
+        private bool isCrosshairActive;
+        private bool doOnce;
+
+        private void Update()
+        {
+            Vector3 fwd = transform.TransformDirection(Vector3.forward);
+            RaycastHit[] hits = Physics.RaycastAll(transform.position, fwd, rayLength);
+            KeyItemController target = null;
+            float closestDistance = float.MaxValue;
+
+            foreach (RaycastHit hit in hits)
+            {
+                KeyItemController item = hit.collider.GetComponentInParent<KeyItemController>();
+
+                if (item != null && hit.distance < closestDistance)
+                {
+                    target = item;
+                    closestDistance = hit.distance;
+                }
+            }
+
+            if (target != null)
+            {
+                raycastedObject = target;
+                CrosshairChange(true);
+
+                if (Input.GetKeyDown(openDoorKey))
+                {
+                    raycastedObject.ObjectInteraction();
+                }
+            }
+            else
+            {
+                raycastedObject = null;
+                CrosshairChange(false);
+            }
+        }
+
+        void CrosshairChange(bool on)
+        {
+            if (crosshair != null)
+            {
+                crosshair.color = on ? Color.red : Color.white;
+            }
+
+            isCrosshairActive = on;
+            doOnce = on;
+        }
+    }
+}

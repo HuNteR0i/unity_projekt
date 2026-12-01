@@ -1,0 +1,69 @@
+﻿using UnityEngine;
+using UnityEngine.UI;
+
+namespace KeySystem
+{
+    public class Keyraycast : MonoBehaviour
+    {
+        [SerializeField] private int rayLength = 5;
+        private KeyItemController raycastedObject;
+        private Camera raycastCamera;
+        private P2_PlayerMovement playerMovement;
+
+        [SerializeField] private Image crosshair = null;
+        private void Awake()
+        {
+            raycastCamera = GetComponentInChildren<Camera>();
+            playerMovement = GetComponentInParent<P2_PlayerMovement>();
+        }
+
+        private void Update()
+        {
+            Transform rayOrigin = raycastCamera != null ? raycastCamera.transform : transform;
+            RaycastHit[] hits = Physics.RaycastAll(
+                rayOrigin.position,
+                rayOrigin.forward,
+                rayLength,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            KeyItemController target = null;
+            float closestDistance = float.MaxValue;
+
+            foreach (RaycastHit hit in hits)
+            {
+                KeyItemController item = hit.collider.GetComponentInParent<KeyItemController>();
+
+                if (item != null && hit.distance < closestDistance)
+                {
+                    target = item;
+                    closestDistance = hit.distance;
+                }
+            }
+
+            if (target != null)
+            {
+                raycastedObject = target;
+                CrosshairChange(true);
+
+                if (playerMovement != null && playerMovement.ClickPressedThisFrame)
+                {
+                    raycastedObject.ObjectInteraction();
+                }
+            }
+            else
+            {
+                raycastedObject = null;
+                CrosshairChange(false);
+            }
+        }
+
+        void CrosshairChange(bool on)
+        {
+            if (crosshair != null)
+            {
+                crosshair.color = on ? Color.red : Color.white;
+            }
+
+        }
+    }
+}

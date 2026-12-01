@@ -1,0 +1,225 @@
+﻿using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(CharacterController))]
+public class P2_PlayerMovement : MonoBehaviour
+{
+    // Akcje wejściowe przypisane w Inspectorze do poruszania graczem.
+    [Header("Input Actions")]
+    [SerializeField] private InputActionReference movementControls;
+    [SerializeField] private InputActionReference lookControls;
+    [SerializeField] private InputActionReference jumpControls;
+    [SerializeField] private InputActionReference crouchControls;
+    [SerializeField] private InputActionReference sprintControls;
+
+    // Punkt obrotu kamery odpowiedzialny za patrzenie góra-dół.
+    [Header("References")]
+    [SerializeField] private Transform cameraPivot;
+
+    // Podstawowe ustawienia prędkości, sprintu, skoku i grawitacji.
+    [Header("Movement Settings")]
+    [SerializeField] private float speed = 5f;
+    [SerializeField] private float sprintMultiplier = 2f;
+    [SerializeField] private float jumpHeight = 2f;
+    [SerializeField] private float gravity = -20f;
+
+    // Ustawienia czułości myszy oraz ograniczenia obrotu kamery.
+    [Header("Look Settings")]
+    [SerializeField] private float lookSensitivity = 0.1f;
+    [SerializeField] private float minimumCameraAngle = -10f;
+    [SerializeField] private float maximumCameraAngle = 60f;
+
+    // Stan fizyczny gracza i aktualny obrót kamery.
+    private CharacterController characterController;
+    private float verticalVelocity;
+    private float cameraPitch;
+    private bool cursorUnlocked;
+
+    // Informuje inne skrypty, czy w tej klatce kliknięto lewy przycisk myszy.
+    public bool ClickPressedThisFrame => Mouse.current != null &&
+        Mouse.current.leftButton.wasPressedThisFrame;
+
+    private void Awake()
+    {
+        // Pobiera komponent potrzebny do poruszania się z użyciem kolizji.
+        characterController = GetComponent<CharacterController>();
+    }
+
+    private void Start()
+    {
+        // Na początku gry przejmuje mysz i blokuje ją na środku ekranu.
+        LockCursor();
+    }
+
+    private void OnEnable()
+    {
+        // Włącza wszystkie akcje wejściowe, gdy obiekt gracza jest aktywny.
+        movementControls?.action.Enable();
+        lookControls?.action.Enable();
+        jumpControls?.action.Enable();
+        crouchControls?.action.Enable();
+        sprintControls?.action.Enable();
+    }
+
+    private void OnDisable()
+    {
+        // Wyłącza akcje wejściowe i oddaje kursor systemowi.
+        movementControls?.action.Disable();
+        lookControls?.action.Disable();
+        jumpControls?.action.Disable();
+        crouchControls?.action.Disable();
+        sprintControls?.action.Disable();
+
+        UnlockCursor();
+    }
+
+    private void Update()
+    {
+        // Co klatkę obsługuje kursor, kamerę, ruch i kucanie.
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            UnlockCursor();
+        }
+        else if (cursorUnlocked && ClickPressedThisFrame)
+        {
+            LockCursor();
+        }
+        else if (!cursorUnlocked && Cursor.lockState != CursorLockMode.Locked)
+        {
+            LockCursor();
+        }
+
+        Look();
+        Move();
+        Crouch();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        // Ponownie blokuje kursor po powrocie do okna gry.
+        if (hasFocus && !cursorUnlocked)
+        {
+            LockCursor();
+        }
+    }
+
+    private void LockCursor()
+    {
+        // Ukrywa kursor i blokuje go w centrum okna gry.
+        cursorUnlocked = false;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    private void UnlockCursor()
+    {
+        // Pokazuje kursor i pozwala mu poruszać się po ekranie.
+        cursorUnlocked = true;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void Look()
+    {
+        if (lookControls == null)
+        {
+            return;
+        }
+
+        // Odczytuje ruch myszy lub prawego drążka kontrolera.
+        Vector2 lookInput = lookControls.action.ReadValue<Vector2>();
+
+        // Obraca całego gracza w lewo i w prawo.
+        float turnAmount = lookInput.x * lookSensitivity;
+        transform.Rotate(0f, turnAmount, 0f);
+
+        // Obraca kamerę góra-dół i ogranicza jej zakres.
+        cameraPitch -= lookInput.y * lookSensitivity;
+        cameraPitch = Mathf.Clamp(
+            cameraPitch,
+            minimumCameraAngle,
+            maximumCameraAngle
+        );
+
+        if (cameraPivot != null)
+        {
+            cameraPivot.localRotation =
+                Quaternion.Euler(cameraPitch, 0f, 0f);
+        }
+    }
+
+    private void Move()
+    {
+        // Oblicza kierunek ruchu oraz stosuje prędkość gracza.
+        Vector2 input = Vector2.zero;
+
+        if (movementControls != null)
+        {
+            // Odczytuje kierunek ruchu z akcji wejściowej.
+            input = movementControls.action.ReadValue<Vector2>();
+        }
+
+        // Ruch jest zależny od kierunku, w którym patrzy gracz.
+        Vector3 movement =
+            transform.right * input.x +
+            transform.forward * input.y;
+
+        // Normalizuje ruch po skosie, aby nie był szybszy.
+        if (movement.magnitude > 1f)
+        {
+            movement.Normalize();
+        }
+
+        // Zwiększa prędkość, gdy gracz trzyma przycisk sprintu.
+        float currentSpeed = speed;
+
+        if (sprintControls != null &&
+            sprintControls.action.IsPressed())
+        {
+            currentSpeed *= sprintMultiplier;
+        }
+
+        movement *= currentSpeed;
+
+        // Obsługuje stanie na podłożu, skok oraz grawitację.
+        if (characterController.isGrounded)
+        {
+            verticalVelocity = -2f;
+
+            if (jumpControls != null &&
+                jumpControls.action.WasPressedThisFrame())
+            {
+                verticalVelocity =
+                    Mathf.Sqrt(jumpHeight * -2f * gravity);
+            }
+        }
+        else
+        {
+            verticalVelocity += gravity * Time.deltaTime;
+        }
+
+        movement.y = verticalVelocity;
+
+        // Przesuwa kontroler gracza zgodnie z obliczonym ruchem.
+        characterController.Move(movement * Time.deltaTime);
+    }
+
+    private void Crouch()
+    {
+        // Zmienia wysokość gracza podczas kucania.
+        if (crouchControls == null)
+        {
+            return;
+        }
+
+        // Zmniejsza skalę gracza, gdy przycisk kucania jest wciśnięty.
+        if (crouchControls.action.IsPressed())
+        {
+            transform.localScale = new Vector3(1f, 0.5f, 1f);
+        }
+        else
+        {
+            transform.localScale = Vector3.one;
+        }
+    }
+}
