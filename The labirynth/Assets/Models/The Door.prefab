@@ -159,6 +159,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7397717661728149416}
   - component: {fileID: 5284461407977153572}
+  - component: {fileID: 290886288380938570}
+  - component: {fileID: 281345821859291557}
   m_Layer: 6
   m_Name: The Door
   m_TagString: InteractiveObject
@@ -206,6 +208,41 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 7.0558586, y: 5.9869533, z: 1}
   m_Center: {x: 0.12188196, y: -0.26324153, z: 0}
+--- !u!114 &290886288380938570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1206064842827546977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44792c2507dd84c4ca01fd69ce1e0a47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeySystem.KeyDoorController
+  openHeight: 3
+  openScale: 1
+  animationDuration: 0.75
+  timetoshowUI: 1
+  showDoorLockedUI: {fileID: 0}
+  keyInventory: {fileID: 0}
+  waitTimer: 1
+  pauseInteraction: 0
+--- !u!114 &281345821859291557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1206064842827546977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42559196277256743adae2ded7addc1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeySystem.KeyItemController
+  door: 1
+  key: 0
+  keyInventory: {fileID: 0}
 --- !u!1 &5941799931068271527
 GameObject:
   m_ObjectHideFlags: 0
